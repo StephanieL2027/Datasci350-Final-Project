@@ -2,10 +2,11 @@
 title: "Your project title goes here"
 subtitle: "DATASCI 350: Data Science Computing"
 author:
-  - "First group member"
-  - "Second group member"
-  - "Third group member"
-date: today
+  - "Stephanie Li"
+  - "Sharon Li"
+  - "Sammi Mi "
+  - "Steven Liu"
+date: 12/5/2026
 lang: en-GB
 format:
   html:
