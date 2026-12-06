@@ -1,5 +1,5 @@
 ---
-title: "Your project title goes here"
+title: "Income & Health Coverage: GDP per Capita and Universal Health Coverage in 12 Countries, years 2014-2023 "
 subtitle: "DATASCI 350: Data Science Computing"
 author:
   - "Stephanie Li"
@@ -33,24 +33,68 @@ Aim for 1,500 to 2,500 words, not counting code.
 
 # Research question
 
-State your research question in the first paragraph. Say what you want to
-find out, for which countries, and over which years.
+Do countries with higher GDP per capita have higher health service coverage, and did coverage improve as GDP per capita changed between 2014 and 2023? We will use 12 countries, three from each of the World Bank income group classifications, including high, upper-middle, lower-middle, and low-income economies. Countries include the United States, the United Kingdom, and Japan in the high-income group, followed by China, Brazil, and South Africa in the upper-middle-income group; then followed by India, Nigeria, and the Philippines in the lower-middle-income group; and lastly, Ethiopia, Uganda, and Mozambique in the low-income group.
 
-Then give the reader two or three sentences on why the question is worth
-asking, and one sentence on what you found. A reader who stops here
-should still know what the report says.
+Universal health coverage is an important measure in determining whether people get the healthcare services they need and are entitled to without a huge financial burden or risk of bankruptcy. This is also one of the important Sustainable Development Goals under #3 Good Health and Wellbeing since it is crucial for the long-term public health of the community and country. Richer countries may have higher health coverage, but middle- to low-income countries may have established programs to aid in health coverage. Therefore, by comparing 12 countries from different World Bank income groups, we can determine if health coverage rises with GDP per capita and whether some countries are doing better or worse considering their GDP per capita.
+
+**#######STEPHANIE ATTENTION!!!! one sentence on what you found AFTER ANALYSIS IS DONE#######**
 
 # Data
 
-Describe your data. Answer these questions.
+For this project, we used the World Bank Indicators API which did not require any keys or registration. In particular, we used two indicators listed below:
 
-- Which API did you use, and which indicator or endpoint?
-- Which countries, years, or units does your sample cover?
-- How many rows do you have, and how many values are missing?
+- **GDP per Capita (NY.GDP.PCAP.CD)** in current US Dollars. 
+- **UHC or Universal Health Coverage Index (SH_UHC_SCI)**: The World Bank uses a unitless scale from 0 to 100, with 100 being the optimal, that measures how much of the population in the country received essential health services. It is a composite index that is based on 14 "tracer indicators" including but not limited to reproductive and maternal health, infectious diseases, noncommunicable diseases, and service capacity and access. 
 
-Say how the data reached this report. The script in `scripts/pull_data.py`
-called the API once and saved the response to `data/raw/`. This report
-reads that saved copy. It never calls the API itself.
+As explained above, the sample covers twelve countries, three per World Bank income group over the years of 2014 to 2023. The categorization may be found below:
+
+- High Income: United States, the United Kingdom and Japan 
+- Upper-Middle Income: China, Brazil, South Africa
+- Lower Middle Income: India, Nigeria and the Philippines
+- Low Income: Ethiopia, Uganda and Mozambique
+
+The script `scripts/pull_data.py` called the World Bank API once and saved two files for each indicator of interest, GDP and UHC, into the data/raw folder, which are the same as what the API has sent (JSON and CSV files). This report reads from the two saved indicator files with all the countries and years available and does not call the API on its own. 
+
+In order to easily analyze and visualize the data, the Python code below uses DuckDB to process and join the raw data into one table, with one row per country and year and the GDP per capita and health coverage values in the same row as well. Then, the rows and values are counted to determine if there are any missing values.
+
+```{python}
+
+import duckdb
+
+gdp_uhc_data = duckdb.sql("""
+    SELECT g.country, g.year,
+           g.value AS gdp_per_capita,
+           u.value AS uhc_coverage
+    FROM 'data/raw/gdp_per_capita.csv' AS g
+    LEFT JOIN 'data/raw/uhc_coverage.csv' AS u
+        ON g.country = u.country AND g.year = u.year
+    WHERE g.year BETWEEN 2014 AND 2023
+    ORDER BY g.country, g.year
+""").df()
+
+print(f"Loaded {len(gdp_uhc_data)} rows covering "
+      f"{gdp_uhc_data['country'].nunique()} countries.")
+
+```
+
+Based on the processed and joined CSV files from the two indicators of interest, the output shows there are 120 rows covering 12 countries over the 10 years from 2014 to 2023.
+
+```{python}
+
+duckdb.sql("""
+    SELECT year,
+           COUNT(*) AS n_rows,
+           COUNT(gdp_per_capita) AS with_gdp,
+           COUNT(uhc_coverage) AS with_uhc,
+           COUNT(*) - COUNT(gdp_per_capita) AS missing_gdp,
+           COUNT(*) - COUNT(uhc_coverage) AS missing_uhc
+    FROM gdp_uhc_data
+    GROUP BY year
+    ORDER BY year
+""")
+```
+
+Based on the output, every year of interest has all 12 countries with data for both GDP per capita and Universal Health Coverage so there are no values missing in our dataset used for analysis for the rest of the report. 
 
 # Methods
 
@@ -147,6 +191,10 @@ Every group member must be able to explain any part of this submission.
 
 Say who did what. One or two sentences per person is enough.
 
-- First group member: wrote the pull script, cleaned the data.
+- Stephanie Li: forked the repository and added collaborators, edited
+  `scripts/pull_data.py` to pull both indicators for 12 countries, pulled and
+  committed the data, joined and checked the data with DuckDB, and wrote the
+  Research question and Data sections.
 - Second group member: built the figures, wrote the results section.
 - Third group member: set up the container, edited the final report.
+- Fourth group member: 
