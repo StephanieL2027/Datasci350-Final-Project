@@ -8,6 +8,7 @@ author:
   - "Steven Liu"
 date: 12/5/2026
 lang: en-GB
+jupyter: python3
 format:
   html:
     toc: true
@@ -98,70 +99,318 @@ Based on the output, every year of interest has all 12 countries with data for b
 
 # Methods
 
-Explain what you did with the data, in plain language, before the code
-shows how you did it.
+## GDP per capita and health service coverage
 
-The rubric does not reward complicated statistics. A careful set of
-descriptive statistics, correctly interpreted, scores better than an
-advanced method used incorrectly. Choose the method that fits your
-question.
+### Why this graph and how the indicators are used
+
+The scatter plot compares **GDP per capita in current US dollars (`NY.GDP.PCAP.CD`)** with **UHC service coverage (`SH_UHC_SCI`)**. A logarithmic X-axis makes proportional income differences easier to compare; country codes identify the points and a fitted line summarises the relationship. Current-dollar GDP is affected by inflation and exchange rates, while UHC is a 0–100 index of service coverage, not insurance coverage or financial protection ([World Bank metadata](https://databank.worldbank.org/metadataglossary/world-development-indicators/series/SH_UHC_SCI)).
+
+Colours use fixed **FY2024 World Bank income classifications**, effective July 2023 and based on Atlas-method GNI per capita ([World Bank](https://blogs.worldbank.org/en/opendata/new-world-bank-group-country-classifications-income-level-fy24)). The saved historical classification file supplies these labels for every panel.
+
+### Same-year comparisons
+
+We match the indicators by country code and year against all 120 expected observations. The main figure uses the latest complete common year; separate panels cover 2014–2023. No years are mixed and no missing values are imputed.
+
+```{python}
+from pathlib import Path
+import json
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FixedLocator, FuncFormatter
+from IPython.display import HTML, Markdown, display
+
+raw = Path('data/raw')
+analysis_output = Path('output/gdp_uhc')
+analysis_output.mkdir(parents=True, exist_ok=True)
+
+# Display labels and rounding affect presentation only; exports keep full precision.
+column_labels = {
+    'country_code': 'Country', 'year': 'Year', 'income_group': 'Income group',
+    'expected': 'Expected observations', 'gdp_available': 'GDP available',
+    'uhc_available': 'UHC available', 'gdp_missing': 'GDP missing',
+    'uhc_missing': 'UHC missing', 'paired': 'Matched observations', 'n': 'N',
+    'pearson_gdp': 'Pearson r: GDP', 'pearson_log10_gdp': 'Pearson r: log₁₀ GDP',
+    'spearman': 'Spearman ρ', 'intercept': 'Intercept',
+    'slope_log10_gdp': 'Slope: log₁₀ GDP', 'r_squared': 'R²',
+    'gdp_current_usd': 'GDP per capita (current US$)', 'uhc': 'UHC index',
+    'fitted_uhc': 'Fitted UHC', 'residual_points': 'Residual (points)',
+    'position': 'Position relative to line',
+}
+for indicator in ['gdp', 'uhc']:
+    for statistic, label in [('mean', 'Mean'), ('median', 'Median'),
+                             ('sd', 'SD'), ('min', 'Minimum'), ('max', 'Maximum')]:
+        column_labels[f'{indicator}_{statistic}'] = label
+
+
+def show_table(frame, title, decimals=2):
+    """Render a complete, index-free table with readable headings."""
+    display(Markdown(f'**{title}**'))
+    display(HTML(frame.rename(columns=column_labels).to_html(
+        index=False, border=0, classes='table table-striped table-sm',
+        float_format=lambda value: f'{value:,.{decimals}f}',
+    )))
+
+groups = pd.read_csv(raw / 'income_groups_fy2024.csv')
+expected_codes = set('USA GBR JPN CHN BRA ZAF IND NGA PHL ETH UGA MOZ'.split())
+assert set(groups.country_code) == expected_codes
+assert not groups.country_code.duplicated().any()
+
+# Check the CSV against the original response, including its indicator identity.
+for name, indicator in [('gdp_per_capita', 'NY.GDP.PCAP.CD'),
+                        ('uhc_coverage', 'SH_UHC_SCI')]:
+    saved = pd.read_csv(raw / f'{name}.csv')
+    payload = json.loads((raw / f'{name}_raw.json').read_text())
+    records = payload[1]
+    assert {r['indicator']['id'] for r in records} == {indicator}
+    assert set(saved.indicator) == {indicator}
+    assert len(records) == payload[0]['total'] == 120
+    assert not saved.duplicated(['country_code', 'year']).any()
+    source = pd.DataFrame([
+        (r['countryiso3code'], int(r['date']), r['value']) for r in records
+    ], columns=['country_code', 'year', 'value'])
+    assert not source.duplicated(['country_code', 'year']).any()
+    assert set(zip(source.country_code, source.year)) == {
+        (c, y) for c in expected_codes for y in range(2014, 2024)
+    }
+    pd.testing.assert_frame_equal(
+        source.dropna().sort_values(['country_code', 'year']).reset_index(drop=True),
+        saved[['country_code', 'year', 'value']].dropna()
+             .sort_values(['country_code', 'year']).reset_index(drop=True),
+        check_dtype=False,
+    )
+
+panel = duckdb.sql("""
+    SELECT c.country_code, c.country, c.income_group, y.year,
+           g.value AS gdp_current_usd, u.value AS uhc
+    FROM groups c CROSS JOIN range(2014, 2024) AS y(year)
+    LEFT JOIN 'data/raw/gdp_per_capita.csv' g
+      ON c.country_code = g.country_code AND y.year = g.year
+    LEFT JOIN 'data/raw/uhc_coverage.csv' u
+      ON c.country_code = u.country_code AND y.year = u.year
+    ORDER BY y.year, c.country_code
+""").df()
+assert len(panel) == 120
+assert panel.gdp_current_usd.dropna().gt(0).all()
+assert panel.uhc.dropna().between(0, 100).all()
+
+missing_by_year = duckdb.sql("""
+    SELECT year, count(*) AS expected,
+           count(gdp_current_usd) AS gdp_available, count(uhc) AS uhc_available,
+           count(*) - count(gdp_current_usd) AS gdp_missing,
+           count(*) - count(uhc) AS uhc_missing,
+           count(*) FILTER (WHERE gdp_current_usd IS NOT NULL AND uhc IS NOT NULL) AS paired
+    FROM panel GROUP BY year ORDER BY year
+""").df()
+missing_by_country = duckdb.sql("""
+    SELECT country_code, count(*) AS expected,
+           count(*) - count(gdp_current_usd) AS gdp_missing,
+           count(*) - count(uhc) AS uhc_missing,
+           count(*) FILTER (WHERE gdp_current_usd IS NOT NULL AND uhc IS NOT NULL) AS paired
+    FROM panel GROUP BY country_code ORDER BY country_code
+""").df()
+complete_years = missing_by_year.loc[missing_by_year.paired == 12, 'year']
+assert not complete_years.empty, 'No common year for all 12 countries.'
+main_year = int(complete_years.max())
+paired = panel.dropna(subset=['gdp_current_usd', 'uhc']).copy()
+paired['log10_gdp'] = np.log10(paired.gdp_current_usd)
+```
+
+### Statistical summaries
+
+Within each year, we calculate Pearson correlations for GDP and log₁₀(GDP), and Spearman correlation using average ranks. The fitted line is `UHC = intercept + slope × log₁₀(GDP)`, with equal country weights. Residuals are observed minus fitted UHC; positive values indicate countries above the line. These are descriptive associations, not causal effects; repeated country observations are not pooled.
+
+```{python}
+annual_rows = []
+fitted_rows = []
+for year, subset in paired.groupby('year'):
+    subset = subset.copy()
+    x, y = subset.log10_gdp, subset.uhc
+    slope, intercept = np.polyfit(x, y, 1)
+    subset['fitted_uhc'] = intercept + slope * x
+    subset['residual_points'] = y - subset.fitted_uhc
+    subset['position'] = np.where(subset.residual_points > 0, 'Above', 'Below')
+    subset.loc[np.isclose(subset.residual_points, 0), 'position'] = 'On line'
+    pearson_log = x.corr(y)
+    annual_rows.append({
+        'year': year, 'n': len(subset),
+        'pearson_gdp': subset.gdp_current_usd.corr(y),
+        'pearson_log10_gdp': pearson_log,
+        'spearman': subset.gdp_current_usd.rank().corr(y.rank()),
+        'intercept': intercept, 'slope_log10_gdp': slope,
+        'r_squared': pearson_log ** 2,
+    })
+    fitted_rows.append(subset)
+annual = pd.DataFrame(annual_rows)
+fitted = pd.concat(fitted_rows, ignore_index=True)
+country_table = fitted.loc[fitted.year == main_year].sort_values('gdp_current_usd')
+```
+
+For each income group and year, we calculate the mean, median, sample standard deviation, minimum and maximum. Each summary describes the three selected countries, not the entire income group.
+
+```{python}
+group_stats = duckdb.sql("""
+    SELECT year, income_group, count(*) AS n,
+           avg(gdp_current_usd) AS gdp_mean, median(gdp_current_usd) AS gdp_median,
+           stddev_samp(gdp_current_usd) AS gdp_sd,
+           min(gdp_current_usd) AS gdp_min, max(gdp_current_usd) AS gdp_max,
+           avg(uhc) AS uhc_mean, median(uhc) AS uhc_median,
+           stddev_samp(uhc) AS uhc_sd,
+           min(uhc) AS uhc_min, max(uhc) AS uhc_max
+    FROM paired GROUP BY year, income_group ORDER BY year, income_group
+""").df()
+```
 
 # Results
 
-::: {.callout-warning}
-## Demo chunk: delete this section and replace it with your own work
+## GDP per capita and health service coverage
 
-Everything between here and the end of this section is example code. It
-exists so that you can build the container and see something render on
-day one. Remove it once your own analysis works.
-:::
+### Data availability and annual correlations
 
-The chunk below reads the saved snapshot in `data/raw/`, not the live
-API, and draws one line chart.
+Both indicators are available for all 120 country–year observations, with no missing values. The main figure uses 2023; annual correlations are shown below.
 
 ```{python}
-# | label: fig-demo
-# | fig-cap: "Life expectancy at birth, 2000 to 2023. Source: World Bank."
+show_table(annual[['year', 'n', 'pearson_gdp', 'pearson_log10_gdp', 'spearman']],
+           'Annual correlations, 2014–2023', decimals=4)
+```
 
-import duckdb
-import matplotlib.pyplot as plt
+### Country values and deviations from the fitted line
 
-# Read the saved snapshot. DuckDB runs SQL straight over the CSV file,
-# and .df() hands the result back as a pandas DataFrame. The file is
-# committed to the repository, so this line works on any machine, with
-# or without an internet connection. If you changed OUTPUT_NAME in
-# scripts/pull_data.py, change the file name here as well.
-data = duckdb.sql(
-    "SELECT country, year, value "
-    "FROM 'data/raw/life_expectancy.csv' "
-    "ORDER BY country, year"
-).df()
+GDP is in current US dollars; UHC and residuals are in index points. Positive residuals indicate values above the fitted line.
 
-print(f"Loaded {len(data)} rows covering {data['country'].nunique()} countries.")
+```{python}
+show_table(country_table[['country_code', 'income_group', 'gdp_current_usd',
+                          'uhc', 'fitted_uhc', 'residual_points', 'position']],
+           f'Country-level observations and fitted values, {main_year}')
+```
 
-# Draw one line per country. groupby splits the table into one smaller
-# table per country, and the loop draws each of them in turn.
-fig, ax = plt.subplots(figsize=(7, 4))
+### Scatter plot
 
-for country, subset in data.groupby("country"):
-    ax.plot(subset["year"], subset["value"], marker="o", markersize=3, label=country)
+```{python}
+#| label: fig-gdp-uhc
+#| fig-cap: "GDP per capita (current US$) and UHC service coverage, 2023. Colours: World Bank FY2024 income groups. Line: OLS on log10(GDP); each point is one country. Source: saved World Bank snapshots."
+#| fig-width: 9
+#| fig-height: 6
 
-ax.set_xlabel("Year")
-ax.set_ylabel("Life expectancy at birth (years)")
-ax.set_title("Life expectancy, 2000 to 2023")
-ax.legend()
-ax.grid(alpha=0.3)
+colours = {'High income': '#0072B2', 'Upper-middle income': '#009E73',
+           'Lower-middle income': '#D55E00', 'Low income': '#CC79A7'}
+# Fixed offsets keep nearby country labels legible in the main figure.
+label_offsets = {'ETH': (6, -13), 'UGA': (-28, 7), 'BRA': (-27, 7),
+                 'IND': (-27, 7), 'PHL': (6, 7), 'ZAF': (6, 7),
+                 'CHN': (6, 7), 'GBR': (6, 7), 'JPN': (-27, 7),
+                 'USA': (6, -13)}
 
-plt.tight_layout()
+# Compact-panel offsets separate nearby countries; leader lines link labels to dots.
+panel_offsets = {'ETH': (6, -14), 'UGA': (6, 7), 'MOZ': (-25, 7),
+                 'IND': (-25, 7), 'PHL': (7, 8), 'NGA': (7, -14),
+                 'BRA': (-25, 12), 'CHN': (8, -9), 'ZAF': (7, -14),
+                 'JPN': (-12, -17), 'GBR': (-12, 12), 'USA': (7, -5)}
+
+
+def scatter_year(ax, year, compact=False):
+    subset = fitted.loc[fitted.year == year]
+    for group, colour in colours.items():
+        rows = subset.loc[subset.income_group == group]
+        ax.scatter(rows.gdp_current_usd, rows.uhc, color=colour, label=group,
+                   s=55, edgecolors='white', linewidths=0.6, zorder=3)
+    offsets = panel_offsets if compact else label_offsets
+    for row in subset.itertuples():
+        ax.annotate(row.country_code, (row.gdp_current_usd, row.uhc),
+                    xytext=offsets.get(row.country_code, (6, 5)),
+                    textcoords='offset points', fontsize=8 if compact else 9,
+                    arrowprops=dict(arrowstyle='-', color='#888888', lw=0.5)
+                    if compact else None)
+    fit = annual.loc[annual.year == year].iloc[0]
+    grid = np.geomspace(subset.gdp_current_usd.min(), subset.gdp_current_usd.max(), 100)
+    ax.plot(grid, fit.intercept + fit.slope_log10_gdp * np.log10(grid),
+            color='#444444', linewidth=1.5, zorder=2)
+    ax.set_xscale('log')
+    ax.set_xlim(300, 120000)
+    ax.set_ylim(0, 100)
+    ax.xaxis.set_major_locator(FixedLocator([300, 1000, 3000, 10000, 30000, 100000]))
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f'{value:,.0f}'))
+    ax.minorticks_off()
+    ax.grid(alpha=0.2)
+    ax.spines[['top', 'right']].set_visible(False)
+    ax.set_title(str(year))
+
+fig, ax = plt.subplots(figsize=(9, 6))
+scatter_year(ax, main_year)
+ax.set_xlabel('GDP per capita (current US$; log scale)')
+ax.set_ylabel('UHC service coverage index (0–100)')
+ax.set_title(f'GDP per capita and health service coverage, {main_year}')
+ax.legend(title='World Bank income group (FY2024)', fontsize=9, loc='lower right')
+fig.tight_layout()
+fig.savefig(analysis_output / 'scatter_latest.png', dpi=180)
 plt.show()
 ```
 
-A short paragraph should follow every figure, saying what the reader
-should take from it. @fig-demo shows life expectancy higher in 2023 than
-in 2000 in all four countries. It fell in 2020 and 2021 in Brazil, India
-and the United States, but not in Nigeria.
+@fig-gdp-uhc compares the 12 countries in 2023. Vertical distances from the line correspond to the residuals in the country table.
 
-Your report needs at least two visualisations. Add the second one here.
+```{python}
+#| label: fig-gdp-uhc-years
+#| fig-cap: "Same-year GDP–UHC comparisons, 2014–2023. Each panel contains 12 countries and its own fitted line; axes and FY2024 group colours are fixed. Every point is labelled with its three-letter country code."
+#| fig-width: 12
+#| fig-height: 18
+
+fig, axes = plt.subplots(5, 2, figsize=(12, 18), sharex=True, sharey=True)
+for ax, year in zip(axes.flat, range(2014, 2024)):
+    scatter_year(ax, year, compact=True)
+    ax.tick_params(axis='x', labelsize=8)
+fig.supxlabel('GDP per capita (current US$; log scale)')
+fig.supylabel('UHC service coverage index (0–100)')
+handles, labels = axes[0, 0].get_legend_handles_labels()
+fig.legend(handles, labels, loc='upper center', ncol=4, frameon=False)
+fig.tight_layout(rect=(0.02, 0.02, 1, 0.97))
+fig.savefig(analysis_output / 'scatter_by_year.png', dpi=180)
+plt.show()
+```
+
+@fig-gdp-uhc-years shows the same comparison for each year, using fixed axes and colours.
+
+### Income-group descriptive statistics
+
+The tables summarise each income group in 2023. SD denotes sample standard deviation.
+
+```{python}
+# Present groups in the same order as the figure legend.
+main_groups = group_stats.loc[group_stats.year == main_year].set_index('income_group')
+main_groups = main_groups.loc[list(colours)].reset_index()
+show_table(main_groups[
+    ['income_group', 'n', 'gdp_mean', 'gdp_median', 'gdp_sd', 'gdp_min', 'gdp_max']],
+    f'GDP per capita by income group, {main_year} (current US$)')
+show_table(main_groups[
+    ['income_group', 'n', 'uhc_mean', 'uhc_median', 'uhc_sd', 'uhc_min', 'uhc_max']],
+    f'UHC service coverage by income group, {main_year} (index points)')
+```
+
+### Statistical results summary
+
+```{python}
+
+# Save full precision tables for teammates. Rendering uses only local inputs.
+tables = {'country_year_data': panel, 'country_latest': country_table,
+          'correlations_by_year': annual, 'income_group_statistics': group_stats,
+          'residuals_by_year': fitted, 'missing_by_year': missing_by_year,
+          'missing_by_country': missing_by_country}
+for name, table in tables.items():
+    table.to_csv(analysis_output / f'{name}.csv', index=False)
+
+main_fit = annual.loc[annual.year == main_year].iloc[0]
+summary = pd.DataFrame({
+    'Statistic': ['Number of countries', 'Pearson r: GDP and UHC',
+                  'Pearson r: log₁₀(GDP) and UHC', 'Spearman rank correlation (ρ)'],
+    'Value': [str(len(country_table)), f'{main_fit.pearson_gdp:.4f}',
+              f'{main_fit.pearson_log10_gdp:.4f}', f'{main_fit.spearman:.4f}'],
+})
+show_table(summary, f'Key statistical results, {main_year}')
+(analysis_output / 'key_numbers.txt').write_text(
+    f'Key statistical results, {main_year}\n\n'
+    + summary.to_string(index=False) + '\n', encoding='utf-8'
+)
+```
+
+Full-precision tables, figures and a numerical summary are saved in `output/gdp_uhc/`.
 
 # Limitations
 
