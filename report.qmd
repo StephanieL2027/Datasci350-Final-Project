@@ -261,6 +261,65 @@ group_stats = duckdb.sql("""
 """).df()
 ```
 
+## Changes in GDP per capita and health service coverage, 2014–2023
+
+### Annual trends in UHC service coverage
+
+Before examining the net changes from 2014 to 2023, we created a line plot that shows each country’s annual UHC service coverage index over this period to illustrate trends over time. We placed all 12 countries on the same axes, which allows us to compare both their coverage levels and the timing of changes. One colour family was used for each FY2024 income group, with a different shade for each country within the group. The trends indicate whether gains in coverage were sustained or interrupted by declines during the study period.
+
+### Within-country changes in GDP per capita and UHC service
+
+#### Why this graph and how the indicators are used
+
+To examine whether health service coverage improved as GDP per capita changed, we used a scatter plot with one point per country. The horizontal axis shows the percentage change in GDP per capita, measured in current US dollars, from 2014 to 2023. We used percentage change because it allows us to compare countries with different starting levels of GDP per capita. The vertical axis shows the change in the UHC service coverage index over the same period. For example, a rise from 60 to 68 represents an eight-point improvement.
+
+In the figure, we included horizontal and vertical reference lines at zero to show the direction of change in each measure. Points above the horizontal line indicate that coverage improved, while points below it indicate that coverage declined. Points to the right of the vertical line indicate that GDP per capita rose, while points to the left indicate that it fell. A point on either line indicates no net change in the corresponding measure. Country labels and FY2024 income-group colours follow the same conventions as in the earlier figures.
+
+#### Scatterplot
+
+We match each country's 2014 and 2023 observations by country code. We calculate GDP change relative to its 2014 value and subtract the 2014 UHC score from the 2023 score. These differences describe net change over the period. 
+
+```{python}
+endpoint_columns = ['country_code', 'gdp_current_usd', 'uhc']
+
+baseline = panel.loc[panel.year == 2014, endpoint_columns + ['income_group']]
+followup = panel.loc[panel.year == 2023, endpoint_columns]
+
+country_change = baseline.merge(
+    followup,
+    on='country_code',
+    suffixes=('_2014', '_2023'),
+    validate='one_to_one',
+)
+
+endpoint_values = ['gdp_current_usd_2014', 'gdp_current_usd_2023',
+                   'uhc_2014', 'uhc_2023']
+assert len(country_change) == 12
+assert country_change[endpoint_values].notna().all().all()
+
+country_change['gdp_change_pct'] = 100 * (
+    country_change.gdp_current_usd_2023 / country_change.gdp_current_usd_2014 - 1
+)
+country_change['uhc_change_points'] = (
+    country_change.uhc_2023 - country_change.uhc_2014
+)
+```
+
+### Statistical summaries
+
+We counted how many countries experienced an increase, no change, or a decline in UHC service coverage between 2014 and 2023. We also counted how many countries had increases in both GDP per capita and coverage. Finally, we calculated Spearman’s rank correlation (ρ) between the percentage change in GDP per capita and the change in UHC index points across the 12 countries. A positive ρ indicates that countries with larger percentage increases in GDP per capita tended to have larger coverage gains.
+```{python}
+gdp_change = country_change['gdp_change_pct']
+uhc_change = country_change['uhc_change_points']
+
+n_improved = int((uhc_change > 0).sum())
+n_unchanged = int((uhc_change == 0).sum())
+n_declined = int((uhc_change < 0).sum())
+n_both_increased = int(((gdp_change > 0) & (uhc_change > 0)).sum())
+
+change_rho = gdp_change.rank().corr(uhc_change.rank())
+```
+
 # Results
 
 ## GDP per capita and health service coverage
@@ -411,6 +470,128 @@ show_table(summary, f'Key statistical results, {main_year}')
 ```
 
 Full-precision tables, figures and a numerical summary are saved in `output/gdp_uhc/`.
+
+## Changes in GDP per capita and health service coverage, 2014–2023
+
+### Annual trends in UHC service coverage
+
+```{python}
+#| label: fig-uhc-trends
+#| fig-cap: "Annual UHC service coverage index in the 12 selected countries. Dots mark annual scores. Each colour family represents a fixed FY2024 income group. Labels identify each country and its 2023 score."
+#| fig-width: 12
+#| fig-height: 7.5
+
+from matplotlib.lines import Line2D
+
+trend_groups = {
+    'High income': [('USA', '#003d64'), ('GBR', '#0072B2'), ('JPN', '#549ec8')],
+    'Upper-middle income': [('BRA', '#005440'), ('CHN', '#009E73'), ('ZAF', '#57ac91')],
+    'Lower-middle income': [('IND', '#843600'), ('NGA', '#D55E00'), ('PHL', '#e79555')],
+    'Low income': [('ETH', '#813467'), ('UGA', '#ae518d'), ('MOZ', '#CC79A7')],
+}
+trend_names = {
+    'USA': 'United States', 'GBR': 'United Kingdom', 'JPN': 'Japan',
+    'BRA': 'Brazil', 'CHN': 'China', 'ZAF': 'South Africa',
+    'IND': 'India', 'NGA': 'Nigeria', 'PHL': 'Philippines',
+    'ETH': 'Ethiopia', 'UGA': 'Uganda', 'MOZ': 'Mozambique',
+}
+styles = [('-', 'o'), ('--', 's'), (':', '^')]
+trend_scores = panel.pivot(index='year', columns='country_code', values='uhc').loc[2014:2023]
+fig, ax = plt.subplots(figsize=(12, 7.5))
+end_labels = []
+for group, countries in trend_groups.items():
+    for (code, shade), (style, marker) in zip(countries, styles):
+        scores = trend_scores[code]
+        ax.plot(scores.index, scores, color=shade, linestyle=style,
+                linewidth=1.9, marker=marker, markersize=4, markerfacecolor='white')
+        end_labels.append((scores.loc[2023], code, shade))
+
+previous_y = float('-inf')
+for score, code, shade in sorted(end_labels):
+    label_y = max(score, previous_y + 2.9)
+    ax.plot([2023.08, 2023.48], [score, label_y], color=shade, linewidth=0.95)
+    ax.text(2023.55, label_y, f'{trend_names[code]}  {score:g}',
+            va='center', fontsize=9, color='#243445')
+    previous_y = label_y
+
+ax.set(xlim=(2013.8, 2025.9), ylim=(20, max(100, previous_y + 2)),
+       xticks=range(2014, 2024), xlabel='Year', ylabel='UHC service coverage index (0–100)')
+ax.grid(axis='y', alpha=0.2)
+ax.spines[['top', 'right']].set_visible(False)
+ax.set_title('UHC service coverage across 12 countries, 2014–2023', loc='left', pad=14)
+handles = [Line2D([0], [0], color=colours[group], linewidth=3, label=group)
+           for group in trend_groups]
+ax.legend(handles=handles, title='World Bank income group (FY2024)',
+          loc='upper center', bbox_to_anchor=(0.5, -0.12), ncol=4, frameon=False)
+fig.tight_layout()
+fig.savefig(analysis_output / 'uhc_trends.png', dpi=180, bbox_inches='tight')
+plt.show()
+```
+
+```{python}
+net_gain = trend_scores.loc[2023] > trend_scores.loc[2014]
+interim_decline = trend_scores.diff().lt(0).any()
+display(Markdown(
+    f"Coverage was higher in 2023 than in 2014 in **{net_gain.sum()} of the "
+    f"{len(net_gain)} countries**. Among those countries, **{(net_gain & interim_decline).sum()}** "
+    "experienced at least one year-to-year decline during the period."
+))
+```
+
+### Relationship between changes in GDP per capita and UHC service coverage
+
+```{python}
+#| label: fig-gdp-uhc-change
+#| fig-cap: "Net change from 2014 to 2023 for each of the 12 selected countries. Points above the horizontal line indicate improved UHC service coverage. Points to the right of the vertical line indicate an increase in GDP per capita in current US dollars. Colours show FY2024 World Bank income groups."
+
+from matplotlib.ticker import PercentFormatter
+
+fig, ax = plt.subplots(figsize=(9, 6))
+
+ax.axhline(0, color='#777777', linewidth=1, zorder=1)
+ax.axvline(0, color='#777777', linewidth=1, zorder=1)
+
+for group, colour in colours.items():
+    rows = country_change.loc[country_change.income_group == group]
+    ax.scatter(
+        rows.gdp_change_pct, rows.uhc_change_points,
+        color=colour, label=group, s=65, edgecolors='white', zorder=3
+    )
+
+for row in country_change.itertuples():
+    ax.annotate(
+        row.country_code, (row.gdp_change_pct, row.uhc_change_points),
+        xytext=(5, 5), textcoords='offset points', fontsize=9
+    )
+
+ax.set_title('Changes in GDP per capita and UHC service coverage, 2014–2023')
+ax.set_xlabel('Change in GDP per capita (current US dollars)')
+ax.set_ylabel('Change in UHC service coverage (index points)')
+ax.xaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
+ax.margins(x=0.12, y=0.15)
+ax.grid(alpha=0.18)
+ax.spines[['top', 'right']].set_visible(False)
+ax.legend(
+    title='World Bank income group (FY2024)', loc='upper center',
+    bbox_to_anchor=(0.5, -0.14), ncol=2, frameon=False
+)
+
+fig.tight_layout()
+fig.savefig(analysis_output / 'scatter_gdp_uhc_change.png',
+            dpi=180, bbox_inches='tight')
+plt.show()
+```
+
+```{python}
+display(Markdown(
+    f"From 2014 to 2023, UHC service coverage improved in **{n_improved}** "
+    f"of the 12 countries, remained unchanged in **{n_unchanged}**, and "
+    f"declined in **{n_declined}**. Both GDP per capita and coverage increased "
+    f"in **{n_both_increased}** countries. Across the 12 countries, Spearman’s "
+    f"rank correlation between GDP change and coverage change was "
+    f"**ρ = {change_rho:.2f}**."
+))
+```
 
 # Limitations
 
