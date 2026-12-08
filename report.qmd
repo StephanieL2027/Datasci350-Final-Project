@@ -253,7 +253,7 @@ group_stats = duckdb.sql("""
 
 ### Annual trends in UHC service coverage
 
-Before examining the net changes from 2014 to 2023, we created a line plot that shows each country’s annual UHC service coverage index over this period to illustrate trends over time. We placed all 12 countries on the same axes, which allows us to compare both their coverage levels and the timing of changes. One colour family was used for each FY2024 income group, with a different shade for each country within the group. The trends indicate whether gains in coverage were sustained or interrupted by declines during the study period.
+Before examining the changes from 2014 to 2023, we created a line plot that shows each country’s annual UHC service coverage index over this period to illustrate trends over time. We placed all 12 countries on the same axes, which allows us to compare both their coverage levels and the timing of changes. One colour family was used for each FY2024 income group, with a different shade for each country within the group. The trends indicate whether gains in coverage were sustained or interrupted by declines during the study period.
 
 ### Within-country changes in GDP per capita and UHC service
 
@@ -619,9 +619,9 @@ editing prose.
 
 Every group member must be able to explain any part of this submission.
 
-- Stephanie Li: used Claude to help with the DuckDB join and missing-value check, and correct spelling of the Research question and Data sections.
+- Stephanie Li: Used Claude to help with the DuckDB join and missing-value check, and correct spelling of the Research question and Data sections.
 - Sammi Mi: Used OpenAI Codex to debug Python and Quarto code, create visualisations, and check Docker rendering.
-- Sharon Li: 
+- Sharon Li: Used ChatGPT to debug Python and Quarto code, verify Docker rendering, and correct the grammar of the Methods and Results sections.
 - Steven Liu: 
 
 
@@ -629,10 +629,10 @@ Every group member must be able to explain any part of this submission.
 
 Say who did what. One or two sentences per person is enough.
 
-- Stephanie Li: forked the repository and added collaborators, edited
+- Stephanie Li: Forked the repository and added collaborators, edited
   `scripts/pull_data.py` to pull both indicators for 12 countries, pulled and
   committed the data, joined and checked the data with DuckDB, and wrote the
   Research question and Data sections.
 - Sammi Mi: Developed the GDP–UHC analysis and visualisations, calculated summary statistics, and verified results and Docker reproducibility.
-- Sharon Li: xxx
+- Sharon Li: Created a line plot of annual UHC coverage and a scatterplot of changes in GDP per capita and UHC coverage, calculated Spearman’s rank correlation between those changes, and wrote the corresponding Methods and Results subsections.
 - Steven Liu: Did the analysis, limitation, and conclusion of the report.
