@@ -592,23 +592,38 @@ display(Markdown(
     f"**ρ = {change_rho:.2f}**."
 ))
 ```
+## Analysis
+
+The results show that countries with higher GDP per capita generally have better health service coverage. This can be seen in the 2023 scatter plot, where higher-income countries tend to have higher UHC scores. The Pearson correlation between log GDP per capita and UHC ranges from 0.86 to 0.91 across the ten years, showing that this relationship remained fairly consistent over time. We see a similar pattern when comparing income groups. In 2023, the three high-income countries had an average UHC score of 87.3, compared to 45.7 for the three low-income countries.
+
+However, GDP per capita alone does not explain all the differences between countries. India and Nigeria had relatively similar GDP per capita in 2023, but their UHC scores were 69 and 47, respectively. The regression results also show that India and Brazil were about 9 points above their fitted UHC values, while Nigeria was about 12 points below. Another interesting example is China and the United States. Although the United States had more than six times China's GDP per capita, their UHC scores differed by only 3 points. Other factors, such as healthcare policies, public health spending, and how resources are distributed, may help explain these differences.
+
+The UHC line plot shows that all twelve countries improved their health service coverage between 2014 and 2023, although progress was not always steady. Seven countries experienced at least one year of declining coverage during this period. India and Mozambique had the largest overall improvements, both gaining 9 points, while the United States and the United Kingdom gained only 2 points each. One possible explanation is that countries with already high UHC scores have less room for improvement.
+
+The scatter plot comparing changes in GDP per capita and UHC shows a different pattern from the earlier scatter plots. Seven countries experienced increases in both GDP per capita and health service coverage, while the other five improved their coverage despite a decline in GDP per capita measured in current US dollars. The Spearman correlation between the two changes was approximately 0.07, showing very little association between their rankings. For example, both India and Mozambique gained 9 UHC points, even though their GDP per capita moved in opposite directions.
+
+Overall, wealthier countries tend to have better health service coverage, but countries with larger increases in GDP per capita did not necessarily experience greater improvements in coverage. Our findings suggest that economic conditions matter, but improvements in healthcare access may also depend on how countries invest in and manage their healthcare systems.
+
 
 # Limitations
 
-Be honest about what your data and your method cannot tell you.
+One limitation of our study is the small sample size. We only selected twelve countries, with three from each income group. While this gives us a range of income levels, these countries may not represent all countries within their respective groups. We also used the same FY2024 income classifications throughout the study period, even though a country's income classification may have changed over time.
 
-Useful things to write about:
+Another limitation is the use of GDP per capita as a measure of economic conditions. GDP per capita does not tell us how much a country spends on healthcare or how evenly its resources are distributed. Our GDP data is also measured in current US dollars, so inflation and exchange rate changes can affect comparisons between years. A decrease in GDP per capita in US dollars does not necessarily mean that a country's economy actually shrank.
 
-- Country-years with no measurement, and what dropping them does to your
-  comparison.
-- Indicators that measure something narrower than their name suggests.
-- Correlations you cannot read as causal, and why.
+The UHC index also has its limitations. It measures coverage of essential health services, but it does not fully capture healthcare quality or affordability. A country with a high UHC score may still have people who struggle to access or afford medical services. The index also has a maximum score of 100, which leaves countries with higher starting scores less room for improvement.
+
+Our comparison of changes in GDP and UHC uses only the starting and ending values from 2014 and 2023. Although this helps us understand overall changes, it does not capture how changes in GDP and health coverage may be related from year to year. Improvements in healthcare may also take several years to appear after economic growth or increased healthcare spending.
+
+Finally, correlation does not imply causation. We cannot conclude that higher GDP directly leads to better health coverage, nor can we conclude from the weak correlation between changes that economic growth has no effect on healthcare. Other factors, such as government policies, healthcare spending, and infrastructure, may influence the results. Including more countries and additional variables in future studies could help us better understand these relationships.
+
+
 
 # Conclusion
 
-Answer the question you asked at the top. Say what you found, and say
-what you would need in order to go further.
+Our study found that countries with higher GDP per capita generally have better health service coverage. This relationship remained strong across the ten years we examined. However, larger increases in GDP per capita did not necessarily lead to greater improvements in health coverage. All twelve countries improved their UHC scores between 2014 and 2023, even though five experienced a decrease in GDP per capita measured in current US dollars.
 
+These findings suggest that national income is important, but it does not tell the whole story. How countries invest in healthcare and distribute their resources may also matter. Future studies could include more countries and examine factors such as healthcare spending and government policies to better understand what drives improvements in health service coverage.
 # Use of AI
 
 State how your group used AI tools. Name each tool. Say which parts of
@@ -627,4 +642,4 @@ Say who did what. One or two sentences per person is enough.
   Research question and Data sections.
 - Second group member: built the figures, wrote the results section.
 - Third group member: set up the container, edited the final report.
-- Fourth group member: 
+- Steven Liu: Did the analysis, limitation, and conclusion of the report.
