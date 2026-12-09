@@ -638,8 +638,3 @@ Say who did what. One or two sentences per person is enough.
 - Sammi Mi: Developed the GDP–UHC analysis and visualisations, calculated summary statistics, and verified results and Docker reproducibility.
 - Sharon Li: Created a line plot of annual UHC coverage and a scatterplot of changes in GDP per capita and UHC coverage, calculated Spearman’s rank correlation between those changes, and wrote the corresponding Methods and Results subsections.
 - Steven Liu: Wrote the analysis, limitations, and conclusion of the report. AI use: ChatGPT helped with drafting, revising, and checking the written analysis and conclusion.
-=======
-- Sammi Mi: Developed the GDP–UHC analysis and visualisations, calculated summary statistics, and verified results and Docker reproducibility.
-- Sharon Li: Created a line plot of annual UHC coverage and a scatterplot of changes in GDP per capita and UHC coverage, calculated Spearman’s rank correlation between those changes, and wrote the corresponding Methods and Results subsections.
-- Steven Liu: Did the analysis, limitation, and conclusion of the report.
->>>>>>> fd9df5ae12044a4e2564d1fd32a84ef700286102
