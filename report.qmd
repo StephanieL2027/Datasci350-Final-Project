@@ -20,25 +20,13 @@ execute:
   warning: false
 ---
 
-<!--
-How to use this file.
-
-Replace every section below with your own work. Keep the section
-headings, because they match the grading rubric.
-
-"echo: true" in the header above shows your code in the rendered
-report. The rubric asks for visible code, so leave that setting alone.
-
-Aim for 1,500 to 2,500 words, not counting code.
--->
-
 # Research question
 
 Do countries with higher GDP per capita have higher health service coverage, and did coverage improve as GDP per capita changed between 2014 and 2023? We will use 12 countries, three from each of the World Bank income group classifications, including high, upper-middle, lower-middle, and low-income economies. Countries include the United States, the United Kingdom, and Japan in the high-income group, followed by China, Brazil, and South Africa in the upper-middle-income group; then followed by India, Nigeria, and the Philippines in the lower-middle-income group; and lastly, Ethiopia, Uganda, and Mozambique in the low-income group.
 
 Universal health coverage is an important measure in determining whether people get the healthcare services they need and are entitled to without a huge financial burden or risk of bankruptcy. This is also one of the important Sustainable Development Goals under #3 Good Health and Wellbeing since it is crucial for the long-term public health of the community and country. Richer countries may have higher health coverage, but middle- to low-income countries may have established programs to aid in health coverage. Therefore, by comparing 12 countries from different World Bank income groups, we can determine if health coverage rises with GDP per capita and whether some countries are doing better or worse considering their GDP per capita.
 
-**#######STEPHANIE ATTENTION!!!! one sentence on what you found AFTER ANALYSIS IS DONE#######**
+Based on the analysis, we found that countries with higher GDP per capita had higher health service coverage from years 2014-2023; however, for countries that had faster growth in GDP, it was not accompanied by larger coverage. In general, all twelve countries improved coverage even when GDP per capita fell for some countries.
 
 # Data
 
@@ -56,7 +44,7 @@ As explained above, the sample covers twelve countries, three per World Bank inc
 
 The script `scripts/pull_data.py` called the World Bank API once and saved two files for each indicator of interest, GDP and UHC, into the data/raw folder, which are the same as what the API has sent (JSON and CSV files). This report reads from the two saved indicator files with all the countries and years available and does not call the API on its own. 
 
-In order to easily analyze and visualize the data, the Python code below uses DuckDB to process and join the raw data into one table, with one row per country and year and the GDP per capita and health coverage values in the same row as well. Then, the rows and values are counted to determine if there are any missing values.
+In order to dertermine the rows and missing calues, the Python code below uses DuckDB to process and join the raw data into one table, with one row per country and year and the GDP per capita and health coverage values in the same row as well. Then, the rows and values are counted to determine if there are any missing values.
 
 ```{python}
 
@@ -265,7 +253,7 @@ group_stats = duckdb.sql("""
 
 ### Annual trends in UHC service coverage
 
-Before examining the net changes from 2014 to 2023, we created a line plot that shows each country’s annual UHC service coverage index over this period to illustrate trends over time. We placed all 12 countries on the same axes, which allows us to compare both their coverage levels and the timing of changes. One colour family was used for each FY2024 income group, with a different shade for each country within the group. The trends indicate whether gains in coverage were sustained or interrupted by declines during the study period.
+Before examining the changes from 2014 to 2023, we created a line plot that shows each country’s annual UHC service coverage index over this period to illustrate trends over time. We placed all 12 countries on the same axes, which allows us to compare both their coverage levels and the timing of changes. One colour family was used for each FY2024 income group, with a different shade for each country within the group. The trends indicate whether gains in coverage were sustained or interrupted by declines during the study period.
 
 ### Within-country changes in GDP per capita and UHC service
 
@@ -619,13 +607,12 @@ Our comparison of changes in GDP and UHC uses only the starting and ending value
 
 Finally, correlation does not imply causation. We cannot conclude that higher GDP directly leads to better health coverage, nor can we conclude from the weak correlation between changes that economic growth has no effect on healthcare. Other factors, such as government policies, healthcare spending, and infrastructure, may influence the results. Including more countries and additional variables in future studies could help us better understand these relationships.
 
-
-
 # Conclusion
 
 Our study found that countries with higher GDP per capita generally have better health service coverage. This relationship remained strong across the ten years we examined. However, larger increases in GDP per capita did not necessarily lead to greater improvements in health coverage. All twelve countries improved their UHC scores between 2014 and 2023, even though five experienced a decrease in GDP per capita measured in current US dollars.
 
 These findings suggest that national income is important, but it does not tell the whole story. How countries invest in healthcare and distribute their resources may also matter. Future studies could include more countries and examine factors such as healthcare spending and government policies to better understand what drives improvements in health service coverage.
+
 # Use of AI
 
 State how your group used AI tools. Name each tool. Say which parts of
@@ -634,14 +621,25 @@ editing prose.
 
 Every group member must be able to explain any part of this submission.
 
+- Stephanie Li: Used Claude to help with the DuckDB join and missing-value check, and correct spelling of the Research question and Data sections.
+- Sammi Mi: Used OpenAI Codex to debug Python and Quarto code, create visualisations, and check Docker rendering.
+- Sharon Li: Used ChatGPT to debug Python and Quarto code, verify Docker rendering, and correct the grammar of the Methods and Results sections.
+- Steven Liu: Use ChatGPT to revise my grammer and syntax for analysis and conclusion. 
+
+
 # Contribution statement
 
 Say who did what. One or two sentences per person is enough.
 
-- Stephanie Li: forked the repository and added collaborators, edited
+- Stephanie Li: Forked the repository and added collaborators, edited
   `scripts/pull_data.py` to pull both indicators for 12 countries, pulled and
   committed the data, joined and checked the data with DuckDB, and wrote the
   Research question and Data sections.
-- Second group member: built the figures, wrote the results section.
-- Third group member: set up the container, edited the final report.
-- Steven Liu: Did the analysis, limitation, and conclusion of the report. AI use: help with grammer and syntex revise editing of analysis and conclusion
+- Sammi Mi: Developed the GDP–UHC analysis and visualisations, calculated summary statistics, and verified results and Docker reproducibility.
+- Sharon Li: Created a line plot of annual UHC coverage and a scatterplot of changes in GDP per capita and UHC coverage, calculated Spearman’s rank correlation between those changes, and wrote the corresponding Methods and Results subsections.
+- Steven Liu: Wrote the analysis, limitations, and conclusion of the report. AI use: ChatGPT helped with drafting, revising, and checking the written analysis and conclusion.
+=======
+- Sammi Mi: Developed the GDP–UHC analysis and visualisations, calculated summary statistics, and verified results and Docker reproducibility.
+- Sharon Li: Created a line plot of annual UHC coverage and a scatterplot of changes in GDP per capita and UHC coverage, calculated Spearman’s rank correlation between those changes, and wrote the corresponding Methods and Results subsections.
+- Steven Liu: Did the analysis, limitation, and conclusion of the report.
+>>>>>>> fd9df5ae12044a4e2564d1fd32a84ef700286102
