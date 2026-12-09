@@ -602,6 +602,8 @@ The UHC line plot shows that all twelve countries improved their health service 
 
 The scatter plot comparing changes in GDP per capita and UHC shows a different pattern from the earlier scatter plots. Seven countries experienced increases in both GDP per capita and health service coverage, while the other five improved their coverage despite a decline in GDP per capita measured in current US dollars. The Spearman correlation between the two changes was approximately 0.07, showing very little association between their rankings. For example, both India and Mozambique gained 9 UHC points, even though their GDP per capita moved in opposite directions.
 
+One possible reason for this difference is that current health coverage reflects years of investment in healthcare, while recent GDP growth may not immediately translate into better health services. Richer countries also tend to start with higher UHC scores, leaving them less room for improvement. How countries choose to spend their additional resources may matter more than how much their GDP grows.
+
 Overall, wealthier countries tend to have better health service coverage, but countries with larger increases in GDP per capita did not necessarily experience greater improvements in coverage. Our findings suggest that economic conditions matter, but improvements in healthcare access may also depend on how countries invest in and manage their healthcare systems.
 
 
@@ -642,4 +644,4 @@ Say who did what. One or two sentences per person is enough.
   Research question and Data sections.
 - Second group member: built the figures, wrote the results section.
 - Third group member: set up the container, edited the final report.
-- Steven Liu: Did the analysis, limitation, and conclusion of the report.
+- Steven Liu: Did the analysis, limitation, and conclusion of the report. AI use: help with grammer and syntex revise editing of analysis and conclusion
